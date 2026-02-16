@@ -2,3 +2,5 @@
 app
 compile_commands.json
 *.pcd
+out
+*.o

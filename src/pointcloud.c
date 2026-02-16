@@ -5,6 +5,7 @@
 #include <stdlib.h>
 
 #include "raygui.h"
+#include "rcamera.h"
 
 size_t readPCDFile(const char* path, Vector3** points_p)
 {
@@ -98,21 +99,13 @@ void renderPointCloud(const Vector3* points, const size_t nPoints, const Camera*
 
 #define CAMERA_MOUSE_MOVE_SENSITIVITY 0.003f
 
-extern Vector3 GetCameraUp(Camera* camera);
-extern Vector3 GetCameraForward(Camera* camera);
-extern Vector3 GetCameraRight(Camera* camera);
-
-extern void CameraYaw(Camera* camera, float angle, bool rotateAroundTarget);
-extern void CameraPitch(Camera* camera, float angle, bool lockView, bool rotateAroundTarget, bool rotateUp);
-extern void CameraMoveToTarget(Camera* camera, float delta);
-
 void CustomCameraUpdate(Camera* camera)
 {
     Vector2 mousePositionDelta = GetMouseDelta();
 
     if (IsMouseButtonDown(MOUSE_BUTTON_LEFT) || IsKeyDown(KEY_SPACE))
     {
-        CameraPitch(camera, -mousePositionDelta.y * CAMERA_MOUSE_MOVE_SENSITIVITY, true, true, true);
+        CameraPitch(camera, -mousePositionDelta.y * CAMERA_MOUSE_MOVE_SENSITIVITY, true, true, false);
         CameraYaw(camera, -mousePositionDelta.x * CAMERA_MOUSE_MOVE_SENSITIVITY, true);
     }
 
@@ -139,11 +132,12 @@ int main(void)
     // Initialization
     //--------------------------------------------------------------------------------------
 
-    const int screenWidth  = 800;
-    const int screenHeight = 600;
+    int screenWidth  = 800;
+    int screenHeight = 600;
 
     float pointSize = 0.005;
 
+    SetConfigFlags(FLAG_WINDOW_RESIZABLE);
     InitWindow(screenWidth, screenHeight, "Raylib Point Cloud visualizer");
 
     // DisableCursor(); // Lock mouse to window center
@@ -182,6 +176,15 @@ int main(void)
     // Main game loop
     while (!WindowShouldClose()) // Detect window close button or ESC key
     {
+        screenWidth  = GetScreenWidth();
+        screenHeight = GetScreenHeight();
+
+        if (IsWindowResized())
+        {
+            UnloadRenderTexture(screen3DViewer);
+            screen3DViewer = LoadRenderTexture(2 * screenWidth / 3, screenHeight);
+        }
+
         // Update
         //----------------------------------------------------------------------------------
         if (GetMouseX() > (screenWidth - screen3DViewer.texture.width) &&
@@ -215,9 +218,11 @@ int main(void)
         DrawText(buffer, 10, 65, 10, WHITE);
 
         EndTextureMode();
+        // For embedded mode convert from texture to image here
+        // Image result = LoadImageFromTexture(screen3DViewer.texture);
         //*****************************************
 
-        //*****************************************
+        //*****************************************cd
         // Actual render
         //*****************************************
         BeginDrawing();
